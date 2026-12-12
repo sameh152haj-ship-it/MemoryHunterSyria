@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10172b">
+  <meta name="description" content="Memory Hunter - لعبة عربية ممتعة لاختبار وتقوية الذاكرة.">
+  <title>Memory Hunter | صيّاد الذاكرة</title>
+  <style>
+    :root {
+      --bg: #10172b;
+      --panel: rgba(23, 33, 58, .88);
+      --panel-2: #202d4c;
+      --line: rgba(255,255,255,.10);
+      --text: #f4f7ff;
+      --muted: #a9b5d1;
+      --mint: #52e0bd;
+      --gold: #ffc969;
+      --purple: #9a8cff;
+      --danger: #ff7e92;
+      --shadow: 0 22px 60px rgba(0,0,0,.28);
+    }
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: Tahoma, Arial, sans-serif;
+      background:
+        radial-gradient(ellipse at 10% 5%, rgba(82,224,189,.14), transparent 32%),
+        radial-gradient(ellipse at 90% 20%, rgba(154,140,255,.16), transparent 30%),
+        linear-gradient(145deg, #10172b 0%, #151e37 52%, #10172b 100%);
+      overflow-x: hidden;
+    }
+
+    button { font: inherit; }
+    .app { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 22px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px;
+      color: #102035; font-size: 25px; font-weight: 900;
+      background: linear-gradient(135deg, var(--mint), #a0f5d9);
+      box-shadow: 0 8px 28px rgba(82,224,189,.22);
+    }
+    .brand h1 { margin: 0; font-size: clamp(19px, 3vw, 25px); letter-spacing: .2px; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .top-tag { border: 1px solid var(--line); padding: 9px 14px; border-radius: 999px; color: #d7e1fa; font-size: 12px; background: rgba(255,255,255,.04); white-space: nowrap; }
+
+    .hero { text-align: center; margin: 0 auto 24px; max-width: 660px; }
+    .eyebrow { color: var(--mint); font-size: 12px; font-weight: bold; letter-spacing: 1.2px; }
+    .hero h2 { margin: 9px 0 8px; font-size: clamp(29px, 5vw, 43px); line-height: 1.25; }
+    .hero h2 span { color: var(--gold); }
+    .hero p { margin: 0; color: var(--muted); line-height: 1.8; font-size: 14px; }
+
+    .game-shell { border: 1px solid var(--line); border-radius: 26px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; backdrop-filter: blur(14px); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.025); }
+    .level-area { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .toolbar-label { color: var(--muted); font-size: 12px; margin-left: 4px; }
+    .level-btn, .action-btn, .modal-btn {
+      border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: rgba(255,255,255,.055);
+      padding: 9px 13px; cursor: pointer; transition: .2s ease;
+    }
+    .level-btn { font-size: 12px; }
+    .level-btn:hover, .action-btn:hover, .modal-btn:hover { transform: translateY(-2px); border-color: rgba(82,224,189,.55); }
+    .level-btn.active { color: #102035; background: var(--mint); border-color: var(--mint); font-weight: bold; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .action-btn { font-size: 12px; }
+    .action-btn.primary { color: #12213a; background: var(--gold); border-color: var(--gold); font-weight: bold; }
+    .action-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 18px 22px 12px; }
+    .stat { min-width: 0; text-align: center; padding: 13px 8px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,.035); }
+    .stat .value { display: block; color: var(--text); font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat .label { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .progress-wrap { padding: 2px 22px 17px; }
+    .progress-head { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+    .progress-track { height: 7px; border-radius: 20px; background: rgba(255,255,255,.09); overflow: hidden; }
+    .progress-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--mint), var(--gold)); transition: width .3s ease; }
+
+    .board-area { padding: 8px 22px 22px; }
+    .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; max-width: 590px; margin: 0 auto; }
+    .card {
+      position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; min-width: 0;
+      border: 1px solid rgba(255,255,255,.13); border-radius: 17px; cursor: pointer; padding: 0;
+      background: linear-gradient(145deg, #2a3b60, #202d4b); color: white;
+      box-shadow: 0 6px 14px rgba(0,0,0,.16); transition: transform .2s ease, border-color .2s ease, background .2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card::before { content: "✦"; color: rgba(255,255,255,.62); font-size: clamp(19px, 3.5vw, 27px); }
+    .card:hover:not(.flipped):not(.matched) { transform: translateY(-3px); border-color: rgba(82,224,189,.7); }
+    .card { overflow: hidden; }
+    .card .photo { display: none; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+    .card .photo-caption {
+      display: none; position: absolute; inset-inline: 0; bottom: 0; z-index: 1;
+      padding: 7px 5px 6px; color: #fff; font-size: clamp(8px, 1.5vw, 11px); line-height: 1.35;
+      font-weight: 700; text-align: center; text-shadow: 0 1px 4px rgba(0,0,0,.8);
+      background: linear-gradient(transparent, rgba(4,10,20,.88));
+    }
+    .card.flipped, .card.matched { background: #16233a; border-color: rgba(255,255,255,.75); transform: rotateY(0deg); }
+    .card.flipped::before, .card.matched::before { display: none; }
+    .card.flipped .photo, .card.matched .photo { display: block; }
+    .card.flipped .photo-caption, .card.matched .photo-caption { display: block; }
+    .card.image-error .photo { display: none; }
+    .card.image-error .photo-caption {
+      display: grid; place-items: center; top: 0; padding: 8px; color: #fff;
+      background: linear-gradient(145deg, #31496d, #17233b); text-shadow: none;
+    }
+    .card.matched { border: 2px solid var(--mint); cursor: default; animation: matched-pop .35s ease; }
+    .card:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    @keyframes matched-pop { 0% { transform: scale(.92); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+    .hint-line { min-height: 24px; text-align: center; color: var(--muted); font-size: 12px; padding: 0 12px 17px; }
+    .howto { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 11px; padding: 0 15px 20px; }
+    .howto span { border: 1px solid var(--line); border-radius: 99px; padding: 6px 10px; background: rgba(255,255,255,.025); }
+    footer { text-align: center; color: #8390ad; font-size: 11px; padding: 19px 0 4px; }
+    footer strong { color: #bdc9e4; font-weight: 600; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 10; display: none; place-items: center; padding: 20px; background: rgba(5,9,20,.78); backdrop-filter: blur(8px); }
+    .modal-backdrop.show { display: grid; }
+    .modal { width: min(420px, 100%); padding: 28px; text-align: center; border: 1px solid rgba(255,255,255,.15); border-radius: 25px; background: linear-gradient(145deg, #202d4d, #17223d); box-shadow: 0 25px 80px rgba(0,0,0,.5); animation: modal-in .3s ease; }
+    @keyframes modal-in { from { opacity: 0; transform: translateY(15px) scale(.97); } to { opacity: 1; transform: none; } }
+    .trophy { font-size: 55px; }
+    .modal h3 { margin: 8px 0; font-size: 27px; }
+    .modal p { color: var(--muted); line-height: 1.7; font-size: 13px; margin: 0 0 18px; }
+    .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+    .result-item { border: 1px solid var(--line); border-radius: 12px; padding: 11px 5px; background: rgba(255,255,255,.04); }
+    .result-item b { display: block; font-size: 19px; }
+    .result-item small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .modal-btn { width: 100%; padding: 12px; color: #102035; background: var(--mint); border-color: var(--mint); font-weight: bold; }
+
+    @media (max-width: 680px) {
+      .app { width: min(100% - 20px, 560px); padding-top: 17px; }
+      .topbar { margin-bottom: 23px; }
+      .top-tag { display: none; }
+      .toolbar { align-items: flex-start; flex-direction: column; padding: 15px; }
+      .stats { padding: 14px 13px 10px; gap: 7px; }
+      .stat { padding: 11px 4px; border-radius: 12px; }
+      .stat .value { font-size: 20px; }
+      .stat .label { font-size: 10px; }
+      .progress-wrap { padding: 2px 14px 14px; }
+      .board-area { padding: 8px 12px 18px; }
+      .board { gap: 8px; }
+      .card { border-radius: 13px; }
+    }
+    @media (max-width: 390px) {
+      .board { gap: 6px; }
+      .card { border-radius: 10px; }
+      .level-btn { padding: 8px 10px; }
+      .action-btn { padding: 8px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div>
+          <h1>Memory Hunter</h1>
+          <p>صيّاد الذاكرة</p>
+        </div>
+      </div>
+      <div class="top-tag">🧠 تحدّي التركيز والذاكرة</div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow">مستعد للتحدّي؟</div>
+      <h2 id="page-title">اصطد الأزواج… <span>واختبر ذاكرتك!</span></h2>
+      <p>اقلب الصور، تذكّر أماكن المعالم الأثرية، واكتشف الأزواج المتطابقة في رحلة بين آثار سوريا.</p>
+    </section>
+
+    <section class="game-shell" aria-label="لعبة صيّاد الذاكرة">
+      <div class="toolbar">
+        <div class="level-area" aria-label="اختيار مستوى الصعوبة">
+          <span class="toolbar-label">المستوى:</span>
+          <button class="level-btn active" type="button" data-level="easy" aria-pressed="true">مستكشف 🟢</button>
+          <button class="level-btn" type="button" data-level="medium" aria-pressed="false">مغامر 🟡</button>
+          <button class="level-btn" type="button" data-level="hard" aria-pressed="false">صيّاد محترف 🔴</button>
+        </div>
+        <div class="actions">
+          <button class="action-btn" id="hintBtn" type="button">💡 تلميح (<span id="hintsLeft">2</span>)</button>
+          <button class="action-btn primary" id="restartBtn" type="button">↻ لعبة جديدة</button>
+        </div>
+      </div>
+
+      <div class="stats" aria-live="polite">
+        <div class="stat"><span class="value" id="movesValue">0</span><span class="label">الحركات</span></div>
+        <div class="stat"><span class="value" id="timeValue">00:00</span><span class="label">الوقت</span></div>
+        <div class="stat"><span class="value" id="scoreValue">0</span><span class="label">النقاط</span></div>
+        <div class="stat"><span class="value" id="pairsValue">0 / 8</span><span class="label">الأزواج المكتشفة</span></div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-head"><span>تقدّمك في المهمة</span><span id="progressText">0%</span></div>
+        <div class="progress-track" role="progressbar" aria-label="التقدم في اللعبة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="board-area">
+        <div class="board" id="gameBoard" aria-label="بطاقات الذاكرة"></div>
+      </div>
+      <div class="hint-line" id="message" role="status" aria-live="polite">ابدأ بقلب أي بطاقتين وابحث عن الصورة المتطابقة.</div>
+      <div class="howto">
+        <span>👆 اقلب صورتين في كل محاولة</span>
+        <span>🏛️ تعرّف على آثار سوريا</span>
+        <span>⚡ الحركات الأقل = نقاط أكثر</span>
+      </div>
+      <div class="howto" style="padding-top:0">
+        <span>الصور من Wikimedia Commons — <a href="PHOTO-CREDITS.html" target="_blank" rel="noopener noreferrer" style="color:var(--mint)">مصادر الصور والتراخيص</a></span>
+        <span>تحميل الصور يتطلب اتصالاً بالإنترنت، مع روابط احتياطية تلقائية</span>
+      </div>
+    </section>
+
+    <footer>لعبة تعليمية تفاعلية لتنشيط الذاكرة والتركيز · <strong>تم تطوير هذه اللعبة بواسطة سامح (Sameh)</strong></footer>
+  </main>
+
+  <div class="modal-backdrop" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal">
+      <div class="trophy" aria-hidden="true">🏆</div>
+      <h3 id="winTitle">أحسنت يا صيّاد الذاكرة!</h3>
+      <p id="winMessage">لقد اكتشفت جميع الأزواج بنجاح.</p>
+      <div class="result-grid">
+        <div class="result-item"><b id="finalScore">0</b><small>النقاط</small></div>
+        <div class="result-item"><b id="finalMoves">0</b><small>الحركات</small></div>
+        <div class="result-item"><b id="finalTime">00:00</b><small>الوقت</small></div>
+      </div>
+      <button class="modal-btn" id="playAgainBtn" type="button">العب مرة أخرى</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const LEVELS = {
+        easy:   { pairs: 8, columns: 4, label: 'مستكشف' },
+        medium: { pairs: 12, columns: 4, label: 'مغامر' },
+        hard:   { pairs: 18, columns: 6, label: 'صيّاد محترف' }
+      };
+      // Photographs of Syrian heritage sites. Images are served from Wikimedia Commons.
+      const PHOTOS = [
+        { id: 'palmyra-ruins', name: 'آثار تدمر', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Palmyra%2C_Syria%2C_Ruins.jpg/960px-Palmyra%2C_Syria%2C_Ruins.jpg' },
+        { id: 'temple-bel', name: 'معبد بل في تدمر', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Temple_of_Bel%2C_Palmyra%2C_Syria.jpg/960px-Temple_of_Bel%2C_Palmyra%2C_Syria.jpg' },
+        { id: 'bosra-theatre-1', name: 'المدرج الروماني في بصرى', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Roman_Theatre_in_Bosra.jpg/960px-Roman_Theatre_in_Bosra.jpg' },
+        { id: 'bosra-theatre-2', name: 'مدرج بصرى الأثري', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Syria_bosra_theater.jpg/960px-Syria_bosra_theater.jpg' },
+        { id: 'aleppo-citadel-1', name: 'قلعة حلب', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Aleppo_citadel.jpg/960px-Aleppo_citadel.jpg' },
+        { id: 'aleppo-citadel-2', name: 'أسوار قلعة حلب', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Citadel_of_Aleppo%2C_Aleppo%2C_Syria.jpg/960px-Citadel_of_Aleppo%2C_Aleppo%2C_Syria.jpg' },
+        { id: 'simeon-church', name: 'كنيسة سمعان العمودي', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Church_of_Saint_Simeon_Stylites%2C_Mount_Simeon%2C_Syria.jpg/960px-Church_of_Saint_Simeon_Stylites%2C_Mount_Simeon%2C_Syria.jpg' },
+        { id: 'simeon-ruins', name: 'أطلال دير سمعان', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Church_of_Saint_Simeon_Stylites%2C_Ruins%2C_Mount_Simeon%2C_Syria.jpg/960px-Church_of_Saint_Simeon_Stylites%2C_Ruins%2C_Mount_Simeon%2C_Syria.jpg' },
+        { id: 'krak-castle-1', name: 'قلعة الحصن', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Krak_des_Chevaliers%2C_Syria.jpg/960px-Krak_des_Chevaliers%2C_Syria.jpg' },
+        { id: 'krak-castle-2', name: 'قلعة الحصن من بعيد', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Crac_des_chevaliers_syria.jpeg/960px-Crac_des_chevaliers_syria.jpeg' },
+        { id: 'apamea-colonnade', name: 'شارع الأعمدة في أفاميا', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Great_Colonnade_at_Apamea%2C_Apamea%2C_Syria.jpg/960px-Great_Colonnade_at_Apamea%2C_Apamea%2C_Syria.jpg' },
+        { id: 'apamea-facade', name: 'واجهة الأعمدة في أفاميا', src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Great_Colonnade_at_Apamea%2C_Facade%2C_Apamea%2C_Syria.jpg/800px-Great_Colonnade_at_Apamea%2C_Facade%2C_Apamea%2C_Syria.jpg' },
+        { id: 'hama-norias', name: 'نواعير حماة', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Norias_of_Hama%2C_Syria.jpg/960px-Norias_of_Hama%2C_Syria.jpg' },
+        { id: 'bab-sharqi', name: 'باب شرقي في دمشق', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Bab_Sharqi%2C_Damascus.jpg/960px-Bab_Sharqi%2C_Damascus.jpg' },
+        { id: 'azem-palace', name: 'قصر العظم', src: 'https://upload.wikimedia.org/wikipedia/commons/a/a0/Azem_Palace_-_Damascus%2C_Syria.jpg' },
+        { id: 'serjilla', name: 'آثار سرجيلا', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Sejilla-ruins.jpg/960px-Sejilla-ruins.jpg' },
+        { id: 'dead-cities', name: 'المدن المنسية', src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Dead_cities%2C_Syria.jpg/960px-Dead_cities%2C_Syria.jpg' },
+        { id: 'qalaat-madiq', name: 'قلعة المضيق', src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Qalaat_al-Madiq%2C_Syria.jpg/960px-Qalaat_al-Madiq%2C_Syria.jpg' }
+      ];
+
+      const board = document.getElementById('gameBoard');
+      const movesValue = document.getElementById('movesValue');
+      const timeValue = document.getElementById('timeValue');
+      const scoreValue = document.getElementById('scoreValue');
+      const pairsValue = document.getElementById('pairsValue');
+      const progressText = document.getElementById('progressText');
+      const progressFill = document.getElementById('progressFill');
+      const progressBar = document.getElementById('progressBar');
+      const message = document.getElementById('message');
+      const hintBtn = document.getElementById('hintBtn');
+      const hintsLeft = document.getElementById('hintsLeft');
+      const winModal = document.getElementById('winModal');
+
+      let level = 'easy';
+      let cards = [];
+      let firstCard = null;
+      let secondCard = null;
+      let lockBoard = false;
+      let moves = 0;
+      let matches = 0;
+      let hints = 2;
+      let elapsed = 0;
+      let timerId = null;
+      let startedAt = null;
+      let mismatchTimeout = null;
+      let hintTimeout = null;
+      let gameFinished = false;
+
+      function shuffle(items) {
+        const result = items.slice();
+        for (let i = result.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [result[i], result[j]] = [result[j], result[i]];
+        }
+        return result;
+      }
+
+      function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const secs = (seconds % 60).toString().padStart(2, '0');
+        return `${mins}:${secs}`;
+      }
+
+      function currentScore() {
+        return Math.max(0, matches * 100 - moves * 10 - elapsed * 2 - (2 - hints) * 35);
+      }
+
+      function updateStats() {
+        const totalPairs = LEVELS[level].pairs;
+        const percent = Math.round((matches / totalPairs) * 100);
+        movesValue.textContent = moves;
+        timeValue.textContent = formatTime(elapsed);
+        scoreValue.textContent = currentScore();
+        pairsValue.textContent = `${matches} / ${totalPairs}`;
+        progressText.textContent = `${percent}%`;
+        progressFill.style.width = `${percent}%`;
+        progressBar.setAttribute('aria-valuenow', String(percent));
+        hintsLeft.textContent = hints;
+        hintBtn.disabled = hints <= 0 || lockBoard || gameFinished;
+      }
+
+      function startTimer() {
+        if (timerId !== null || gameFinished) return;
+        startedAt = Date.now();
+        timerId = window.setInterval(() => {
+          elapsed = Math.floor((Date.now() - startedAt) / 1000);
+          updateStats();
+        }, 250);
+      }
+
+      function stopTimer() {
+        if (timerId !== null) window.clearInterval(timerId);
+        timerId = null;
+      }
+
+      function createCard(photo, index) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'card';
+        card.dataset.photo = photo.id;
+        card.dataset.name = photo.name;
+        card.dataset.index = String(index);
+        card.setAttribute('aria-label', 'بطاقة مخفية');
+        card.setAttribute('aria-pressed', 'false');
+
+        const image = document.createElement('img');
+        image.className = 'photo';
+        image.alt = photo.name;
+        // Load eagerly so the image is ready when the player flips a card.
+        image.loading = 'eager';
+        image.decoding = 'async';
+        image.draggable = false;
+
+        // Wikimedia moved thumbnail delivery to thumb.wikimedia.org in 2026.
+        // Some networks/browsers may still resolve only the older upload host,
+        // so retry the alternate host and then MediaWiki's file redirect.
+        const imageSources = [photo.src];
+        try {
+          const parsed = new URL(photo.src);
+          const originalHost = parsed.hostname;
+          if (originalHost === 'thumb.wikimedia.org') {
+            imageSources.push(photo.src.replace('thumb.wikimedia.org', 'upload.wikimedia.org'));
+          } else if (originalHost === 'upload.wikimedia.org') {
+            imageSources.push(photo.src.replace('upload.wikimedia.org', 'thumb.wikimedia.org'));
+          }
+          const pathParts = parsed.pathname.split('/').filter(Boolean);
+          const fileName = pathParts.includes('thumb') ? pathParts[pathParts.length - 2] : pathParts[pathParts.length - 1];
+          if (fileName) {
+            imageSources.push(`https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(fileName)}?width=800`);
+          }
+        } catch (error) {
+          // If URL parsing fails, keep the original image URL and show a clear fallback.
+        }
+        const uniqueImageSources = [...new Set(imageSources)];
+        let sourceIndex = 0;
+        image.addEventListener('error', () => {
+          sourceIndex++;
+          if (sourceIndex < uniqueImageSources.length) {
+            image.src = uniqueImageSources[sourceIndex];
+          } else {
+            card.classList.add('image-error');
+          }
+        });
+        image.src = uniqueImageSources[0];
+
+        const caption = document.createElement('span');
+        caption.className = 'photo-caption';
+        caption.textContent = photo.name;
+        caption.setAttribute('aria-hidden', 'true');
+
+        card.append(image, caption);
+        card.addEventListener('click', () => flipCard(card));
+        return card;
+      }
+
+      function newGame() {
+        stopTimer();
+        if (mismatchTimeout !== null) window.clearTimeout(mismatchTimeout);
+        if (hintTimeout !== null) window.clearTimeout(hintTimeout);
+        mismatchTimeout = null;
+        hintTimeout = null;
+        firstCard = null;
+        secondCard = null;
+        lockBoard = false;
+        moves = 0;
+        matches = 0;
+        hints = 2;
+        elapsed = 0;
+        startedAt = null;
+        gameFinished = false;
+        winModal.classList.remove('show');
+        const config = LEVELS[level];
+        const chosen = shuffle(PHOTOS).slice(0, config.pairs);
+        const deck = shuffle(chosen.concat(chosen));
+        cards = deck;
+        board.innerHTML = '';
+        board.style.gridTemplateColumns = `repeat(${config.columns}, minmax(0, 1fr))`;
+        deck.forEach((photo, index) => board.appendChild(createCard(photo, index)));
+        document.querySelectorAll('.level-btn').forEach(button => {
+          const active = button.dataset.level === level;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+        message.textContent = 'ابدأ بقلب أي بطاقتين وابحث عن الصورة المتطابقة.';
+        updateStats();
+      }
+
+      function flipCard(card) {
+        if (lockBoard || gameFinished || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+        startTimer();
+        card.classList.add('flipped');
+        card.setAttribute('aria-pressed', 'true');
+        card.setAttribute('aria-label', `صورة ${card.dataset.name}`);
+
+        if (firstCard === null) {
+          firstCard = card;
+          message.textContent = 'رائع! اختر البطاقة الثانية للعثور على الزوج.';
+          return;
+        }
+
+        secondCard = card;
+        moves++;
+        const isMatch = firstCard.dataset.photo === secondCard.dataset.photo;
+        if (isMatch) {
+          firstCard.classList.add('matched');
+          secondCard.classList.add('matched');
+          firstCard.setAttribute('aria-label', `تم العثور على ${firstCard.dataset.name}`);
+          secondCard.setAttribute('aria-label', `تم العثور على ${secondCard.dataset.name}`);
+          firstCard = null;
+          secondCard = null;
+          matches++;
+          message.textContent = '🎉 تطابق صحيح! واصل البحث عن بقية المعالم.';
+          updateStats();
+          if (matches === LEVELS[level].pairs) finishGame();
+        } else {
+          lockBoard = true;
+          message.textContent = 'الصورتان مختلفتان… حاول تذكّر مكان كل معلم.';
+          updateStats();
+          mismatchTimeout = window.setTimeout(() => {
+            [firstCard, secondCard].forEach(item => {
+              if (!item) return;
+              item.classList.remove('flipped');
+              item.setAttribute('aria-pressed', 'false');
+              item.setAttribute('aria-label', 'بطاقة مخفية');
+            });
+            firstCard = null;
+            secondCard = null;
+            lockBoard = false;
+            mismatchTimeout = null;
+            updateStats();
+          }, 850);
+        }
+      }
+
+      function useHint() {
+        if (hints <= 0 || lockBoard || gameFinished) return;
+        const hiddenCards = [...board.querySelectorAll('.card:not(.matched):not(.flipped)')];
+        if (!hiddenCards.length) return;
+        hints--;
+        startTimer();
+        lockBoard = true;
+        hiddenCards.forEach(card => {
+          card.classList.add('flipped');
+          card.setAttribute('aria-pressed', 'true');
+          card.setAttribute('aria-label', `صورة ${card.dataset.name}`);
+        });
+        message.textContent = 'تلميح سريع! حاول حفظ أماكن الصور الظاهرة.';
+        updateStats();
+        hintTimeout = window.setTimeout(() => {
+          hiddenCards.forEach(card => {
+            if (card.classList.contains('matched')) return;
+            card.classList.remove('flipped');
+            card.setAttribute('aria-pressed', 'false');
+            card.setAttribute('aria-label', 'بطاقة مخفية');
+          });
+          lockBoard = false;
+          hintTimeout = null;
+          message.textContent = 'انتهى التلميح… حان وقت اختبار ذاكرتك!';
+          updateStats();
+        }, 1150);
+      }
+
+      function finishGame() {
+        gameFinished = true;
+        stopTimer();
+        updateStats();
+        const score = currentScore();
+        document.getElementById('finalScore').textContent = score;
+        document.getElementById('finalMoves').textContent = moves;
+        document.getElementById('finalTime').textContent = formatTime(elapsed);
+        const bestKey = `memory-hunter-best-${level}`;
+        let best = null;
+        try {
+          const oldBest = Number(localStorage.getItem(bestKey));
+          if (Number.isFinite(oldBest) && oldBest > 0) best = oldBest;
+          if (best === null || score > best) {
+            localStorage.setItem(bestKey, String(score));
+            document.getElementById('winMessage').textContent = 'إنجاز رائع! لقد اكتشفت جميع الأزواج وسجّلت أفضل نتيجة جديدة لهذا المستوى.';
+          } else {
+            document.getElementById('winMessage').textContent = `أحسنت! أنهيت مستوى ${LEVELS[level].label}. أفضل نتيجة سابقة لك: ${best} نقطة.`;
+          }
+        } catch (error) {
+          document.getElementById('winMessage').textContent = 'إنجاز رائع! لقد اكتشفت جميع الأزواج بنجاح.';
+        }
+        message.textContent = 'اكتملت المهمة بنجاح! 🏆';
+        hintBtn.disabled = true;
+        winModal.classList.add('show');
+        document.getElementById('playAgainBtn').focus();
+      }
+
+      document.querySelectorAll('.level-btn').forEach(button => {
+        button.addEventListener('click', () => {
+          if (level === button.dataset.level) return;
+          level = button.dataset.level;
+          newGame();
+          message.textContent = `تم اختيار مستوى ${LEVELS[level].label}. بالتوفيق!`;
+        });
+      });
+      document.getElementById('restartBtn').addEventListener('click', newGame);
+      document.getElementById('playAgainBtn').addEventListener('click', newGame);
+      hintBtn.addEventListener('click', useHint);
+
+      newGame();
+    })();
+  </script>
+</body>
+</html>
